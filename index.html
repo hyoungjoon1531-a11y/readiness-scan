@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Readiness Scan v1.7 FINAL — AI 도입 준비도 진단</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#FFFFFF; --surface:#F6F8FA; --ink:#10233A; --muted:#5A6B7B;
+  --line:#D9E1E8; --accent:#1B3A5C; --accent2:#3C6488; --flag:#A33B2A;
+  --bar:#A9BCCD;
+  --display:"Gowun Batang",'Apple SD Gothic Neo',serif;
+  --body:"IBM Plex Sans KR",'Apple SD Gothic Neo',system-ui,sans-serif;
+  --step0:clamp(1rem,.96rem + .2vw,1.06rem);
+  --step1:clamp(1.12rem,1rem + .4vw,1.32rem);
+  --step2:clamp(1.5rem,1.1rem + 1.2vw,2rem);
+  --step3:clamp(1.9rem,1.3rem + 2.2vw,2.8rem);
+  --sp:clamp(1rem,.7rem + 1.4vw,2rem);
+  --radius:2px;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;word-break:keep-all;overflow-wrap:break-word;background:var(--ground);color:var(--ink);font:var(--step0)/1.65 var(--body)}
+.wrap{max-width:1180px;margin:0 auto;padding:var(--sp) clamp(1rem,3vw,2.5rem) calc(var(--sp)*2)}
+header.mast{border-bottom:1px solid var(--line);padding-bottom:calc(var(--sp)*.8)}
+.brand{font-weight:600;font-size:.72rem;letter-spacing:.2em;color:var(--accent)}
+h1{font-family:var(--display);font-weight:700;font-size:var(--step3);line-height:1.05;letter-spacing:-.02em;margin:.35rem 0 .5rem;text-wrap:balance}
+.lede{margin:0;max-width:58ch;color:var(--muted)}
+.layout{display:grid;grid-template-columns:190px 1fr;gap:calc(var(--sp)*1.2);margin-top:calc(var(--sp)*1.1);align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+nav.rail{display:flex;flex-direction:column;gap:2px;position:sticky;top:1rem}
+@media(max-width:860px){nav.rail{position:static;flex-direction:row;overflow-x:auto;gap:.4rem}}
+nav.rail button{white-space:nowrap;appearance:none;border:1px solid transparent;background:transparent;color:var(--muted);
+  font:500 .9rem/1.3 var(--body);text-align:left;padding:.65rem .6rem;border-radius:var(--radius);cursor:pointer;
+  display:flex;gap:.55rem;align-items:baseline;min-height:44px}
+nav.rail button .n{font-weight:700;color:var(--line);font-size:.8rem}
+nav.rail button[aria-selected="true"]{background:var(--surface);border-color:var(--line);color:var(--ink)}
+nav.rail button[aria-selected="true"] .n{color:var(--accent)}
+nav.rail button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.step{display:none}
+.step.on{display:block}
+h2{font-family:var(--display);font-weight:700;font-size:var(--step2);line-height:1.15;letter-spacing:-.015em;margin:0 0 .35rem}
+.sub{color:var(--muted);margin:0 0 calc(var(--sp)*.9);max-width:64ch}
+h3{font-weight:700;font-size:var(--step1);margin:calc(var(--sp)*1.3) 0 .5rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:calc(var(--sp)*.9)}
+.panel.plain{background:#fff}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:.45rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;letter-spacing:.02em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.rub td{padding:.35rem .5rem}
+.lvl{color:var(--muted);font-size:.85rem}
+.lvl b{color:var(--ink);font-weight:600}
+details{border-top:1px solid var(--line);padding:.55rem 0}
+details summary{cursor:pointer;font-weight:600;font-size:.95rem;min-height:32px;display:flex;justify-content:space-between;gap:1rem}
+details summary::marker{color:var(--accent)}
+details summary::after{content:'+';color:var(--accent);font-weight:700}
+details[open] summary::after{content:'−'}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;letter-spacing:.04em;color:var(--muted);
+  border:1px solid var(--line);border-radius:var(--radius);padding:.05rem .35rem;background:#fff}
+.tag.acc{color:var(--accent);border-color:var(--accent)}
+.tag.warn{color:var(--flag);border-color:var(--flag)}
+.field{display:grid;grid-template-columns:110px 1fr;gap:.6rem;align-items:center;margin-bottom:.45rem}
+@media(max-width:560px){.field{grid-template-columns:1fr}}
+.field label{font-size:.85rem;color:var(--muted)}
+input[type=text],input[type=date],select{font:inherit;font-size:.92rem;padding:.45rem .55rem;border:1px solid var(--line);
+  border-radius:var(--radius);background:#fff;color:var(--ink);width:100%;min-height:40px}
+.q{border-top:1px solid var(--line);padding:.7rem 0}
+.q .qt{display:flex;gap:.6rem;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.q .qt p{margin:0;font-weight:500;font-size:.95rem}
+.scale{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.5rem}
+.scale button{appearance:none;font:600 .88rem var(--body);min-width:40px;min-height:40px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);border-radius:var(--radius);cursor:pointer}
+.scale button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.scale button.unk{font-weight:500;color:var(--muted);padding:0 .7rem}
+.scale button.unk[aria-pressed="true"]{background:var(--muted);border-color:var(--muted);color:#fff}
+.q .anchor{font-size:.82rem;color:var(--muted);margin-top:.4rem;max-width:66ch}
+.btn{display:inline-flex;align-items:center;gap:.5rem;font:600 .9rem var(--body);min-height:44px;
+  padding:.6rem 1rem;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:var(--radius);cursor:pointer}
+.btn.ghost{background:#fff;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.bar{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:calc(var(--sp)*.8)}
+.bar .sub{margin:0;font-size:.82rem}
+/* figures */
+figure{margin:calc(var(--sp)*.9) 0 0;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:calc(var(--sp)*.8)}
+figcaption{font-size:.78rem;color:var(--muted);margin-top:.7rem;border-top:1px solid var(--line);padding-top:.5rem}
+figcaption b{color:var(--ink);font-weight:600}
+@media(max-width:640px){
+  figure{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  figure svg{min-width:520px}
+  .sheet{overflow-x:auto}
+  .sheet svg{min-width:600px}
+}
+svg{display:block;width:100%;height:auto;overflow:visible}
+/* gauge */
+.gauge{margin:calc(var(--sp)*.6) 0 0}
+.gt{position:relative;height:56px;border-bottom:1px solid var(--line)}
+.gf{position:absolute;left:0;right:0;bottom:20px;height:10px;background:#EEF2F6;display:flex}
+.band{height:100%}
+.b1{width:40%;background:#EDF1F5}
+.b2{width:20%;background:#DEE6EE}
+.b3{width:40%;background:#CBD8E4}
+.gmk{position:absolute;bottom:6px;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;
+  border-bottom:13px solid var(--accent);transform:translateX(-8px);transition:left .9s var(--ease)}
+.gv{position:absolute;bottom:30px;transform:translateX(-50%);font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums;transition:left .9s var(--ease)}
+.gs{position:relative;height:1.4rem;font-size:.75rem;color:var(--muted);margin-top:.15rem}
+.gs span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.gs span:first-child{transform:none}
+.gs span:last-child{transform:translateX(-100%)}
+@media(max-width:640px){.gs span:nth-child(even){display:none}}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-top:.2rem;max-width:70ch}
+.legend b{display:inline-block;width:10px;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid var(--accent);margin-right:.35rem;vertical-align:-1px}
+/* axis bars */
+.axes{margin-top:calc(var(--sp)*.9)}
+.axrow{display:grid;grid-template-columns:150px 1fr 100px;gap:.6rem;align-items:center;padding:.42rem 0;border-bottom:1px solid var(--line)}
+@media(max-width:640px){.axrow{grid-template-columns:1fr 100px;grid-template-areas:"n v" "b b"}.axrow .axn{grid-area:n}.axrow .axb{grid-area:b}.axrow .axv{grid-area:v}}
+.axn{font-size:.92rem}
+.axb{position:relative;height:16px;background:#EDF1F5;border-radius:1px}
+.axf{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:1px}
+.axf.bn{background:var(--accent)}
+.axf.na{background:repeating-linear-gradient(45deg,#EDF1F5,#EDF1F5 4px,#FAFBFC 4px,#FAFBFC 8px);left:0;right:0}
+.axv{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:.9rem}
+.axv small{display:block;font-weight:400;color:var(--muted);font-size:.72rem;line-height:1.3}
+.bz{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.04em;border:1px solid var(--accent);color:var(--accent);padding:0 .28rem;border-radius:1px;vertical-align:1px}
+.callout{border-left:3px solid var(--accent);padding:.7rem .9rem;background:#F2F6FA;margin:calc(var(--sp)*.8) 0}
+.callout p{margin:.2rem 0}
+.flagbox{border-left:3px solid var(--flag);padding:.7rem .9rem;background:#FBF1EF;margin:.5rem 0}
+.flagbox p{margin:.2rem 0}
+/* sheet */
+.sheet{background:#fff;border:1px solid var(--line);padding:clamp(1.2rem,3vw,2.4rem);max-width:820px}
+.sheet h4{font-family:var(--display);font-size:1.25rem;margin:0 0 .2rem;font-weight:700}
+.sheet .meta{font-size:.76rem;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:.6rem;margin-bottom:.9rem}
+.sheet .blk{margin:.95rem 0}
+.sheet .blk h5{font-size:.74rem;letter-spacing:.1em;color:var(--accent);margin:0 0 .3rem;font-weight:700}
+.sheet .big{font-size:1.02rem;font-weight:700;line-height:1.3}
+.sheet ol,.sheet ul{margin:.2rem 0;padding-left:1.1rem}
+.sheet li{margin:.22rem 0}
+.sheet table{font-size:.82rem}
+.sheet .foot{font-size:.7rem;color:var(--muted);border-top:1px solid var(--line);margin-top:1.1rem;padding-top:.55rem}
+.sheet .warn{color:var(--flag);font-weight:600}
+/* milestones */
+.ms{display:grid;grid-template-columns:repeat(4,1fr);position:relative;margin:.6rem 0 .2rem;padding-top:6px}
+.ms::before{content:'';position:absolute;left:12%;right:12%;top:13px;height:1px;background:#D9E1E8}
+.msi{appearance:none;background:none;border:0;padding:0;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:.25rem;min-height:44px;text-align:center}
+.msi .dot{width:14px;height:14px;border-radius:50%;border:1.5px solid #B9C4CE;background:#fff;z-index:1;flex:0 0 auto}
+.msi.done .dot{background:#8A97A3;border-color:#8A97A3}
+.msi .mt{font-size:.74rem;color:var(--muted);font-weight:600;line-height:1.2}
+.msi .ml{font-size:.78rem;max-width:150px;line-height:1.35;color:var(--ink)}
+.msi.done .ml{color:var(--muted)}
+.figlegend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.76rem;color:var(--muted);margin-top:.4rem}
+.figlegend i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.6px solid #1B3A5C;background:#fff;margin-right:.3rem;vertical-align:-1px}
+.figlegend i.solid{background:#1B3A5C}
+.mslegend{display:flex;gap:1rem;font-size:.74rem;color:var(--muted);margin-top:.35rem}
+.mslegend i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid #B9C4CE;background:#fff;margin-right:.3rem;vertical-align:-1px}
+.mslegend i.f{background:#8A97A3;border-color:#8A97A3}
+@media print{
+  @page{size:A4;margin:13mm 14mm}
+  body{background:#fff;font-size:10.5pt}
+  .wrap{max-width:none;padding:0}
+  header.mast,nav.rail,.bar,.noprint{display:none!important}
+  .layout{display:block;margin:0}
+  .step{display:none!important}
+  #step4{display:block!important}
+  #step4>h2,#step4>.sub{display:none!important}
+  .sheet{border:0;padding:0;max-width:none}
+  .sheet,.sheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  figure,.blk,table{break-inside:avoid}
+  .sheet .blk{margin:.45rem 0}
+  .sheet .blk h5{margin-bottom:.12rem}
+  .sheet li{margin:.08rem 0}
+  .sheet .big{font-size:1.3rem}
+  .sheet .foot{margin-top:.5rem;padding-top:.35rem;font-size:.64rem}
+  .sheet svg{margin:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="mast">
+  <div class="brand">READINESS SCAN · v1.7 FINAL · 2026-11-28 15:49</div>
+  <h1>AI 도입 준비도 진단</h1>
+  <p class="lede">기준을 세우고, 25문항으로 채점하고, 그 자리에서 결과보고서까지. 점수는 규칙이 계산하고 AI는 근거와 문장만 맡습니다.</p>
+</header>
+
+<div class="layout">
+  <nav class="rail" role="tablist" aria-label="진단 단계">
+    <button role="tab" id="t1" aria-controls="step1" aria-selected="true"><span class="n">01</span> 진단 기준</button>
+    <button role="tab" id="t2" aria-controls="step2" aria-selected="false"><span class="n">02</span> 응답 입력</button>
+    <button role="tab" id="t3" aria-controls="step3" aria-selected="false"><span class="n">03</span> 평가표</button>
+    <button role="tab" id="t4" aria-controls="step4" aria-selected="false"><span class="n">04</span> 결과보고서</button>
+  </nav>
+
+  <div>
+  <!-- ============ 01 기준 ============ -->
+  <section class="step on" id="step1" role="tabpanel" aria-labelledby="t1">
+    <h2>진단 기준</h2>
+    <p class="sub">5개 축 25문항. 축 가중치 합은 항상 100%로 고정하고, 문항은 0~5점 척도로 채점합니다. 같은 응답이면 누가 채점해도 같은 점수가 나와야 합니다.</p>
+
+    <div class="panel plain" style="margin-bottom:calc(var(--sp)*.9)">
+      <table>
+        <thead><tr><th style="width:150px">용어</th><th>뜻</th></tr></thead>
+        <tbody>
+          <tr><td><b>축 가중치 25%</b></td><td>이 축이 종합 점수의 25%를 차지한다는 뜻입니다. 5개 축의 가중치를 더하면 100%입니다.</td></tr>
+          <tr><td><b>문항 점수 0~5</b></td><td>응답자가 고르는 정수입니다. 0이 가장 낮고 5가 가장 높으며, 소수점은 쓰지 않습니다.</td></tr>
+          <tr><td><b>축 점수</b></td><td>그 축 5문항의 평균을 100점 만점으로 환산한 값입니다. (문항 합 ÷ 5) × 20.</td></tr>
+          <tr><td><b>미산출</b></td><td>답하지 않은 문항입니다. 0점으로 만들지 않고 평균에서 빼며, 2문항 이상 비면 축 점수를 내지 않습니다.</td></tr>
+          <tr><td><b>가중 여지</b></td><td>병목을 고르는 값입니다. 가중치 × (100 − 축 점수). 남은 개선 여지에 가중치를 곱한 것입니다.</td></tr>
+          <tr><td><b>병목</b></td><td>가중 여지가 가장 큰 축입니다. 처방·90일 로드맵·예산 구간이 이 축으로 정해집니다.</td></tr>
+          <tr><td><b>구간 40 · 60</b></td><td>제품 정책값입니다. 업종 분포에서 나온 기준이 아니며, 예산 배수(0.8 / 1.0 / 1.2)를 가르는 선입니다.</td></tr>
+          <tr><td><b>계획 / 완료</b></td><td>로드맵의 원 표시입니다. 회색 얇은 테두리의 흰 원이 계획, 회색으로 채운 원이 완료입니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure>
+      <div id="frameFig"></div>
+      <figcaption><b>그림 1.</b> 진단 프레임워크 — 위 5개 상자가 축, 가운데가 점수 계산, 아래가 산출물입니다. 상자 안의 백분율은 축 가중치입니다.</figcaption>
+    </figure>
+
+    <div class="panel plain" style="margin-top:calc(var(--sp)*.9)">
+      <table>
+        <thead><tr><th>축</th><th class="num">문항</th><th class="num">가중치</th><th>무엇을 보는가</th></tr></thead>
+        <tbody id="axisTable"></tbody>
+      </table>
+    </div>
+    <p class="sub" style="margin:.6rem 0 0;font-size:.84rem">4축(데이터·프로세스·인력·보안)에 ‘경영진 의지·현업 수용성’을 더해 5축으로 둡니다. AI 도입이 멈추는 주된 이유가 기술이 아니라 수용성이라는 판단이고, 이 축이 낮으면 다른 축을 올려도 실행이 남지 않습니다.</p>
+
+    <h3>문항별 채점 기준 (0~5)</h3>
+    <p class="sub" style="margin-bottom:.6rem">각 점수의 판정 기준을 미리 못 박습니다. 응답이 기준에 못 미치면 점수를 올리지 않습니다 — “작년에 한 번 정제”는 4점이 아니라 2점입니다.</p>
+    <div class="panel plain" id="rubricBox"></div>
+
+    <h3>모순 규칙</h3>
+    <p class="sub" style="margin-bottom:.6rem">자기평가는 후하게 나옵니다. 인식 문항과 관행 문항이 어긋나면 점수를 그대로 쓰지 않고 확인 질문으로 넘깁니다.</p>
+    <div class="panel plain">
+      <table><thead><tr><th>인식 문항</th><th>관행 문항</th><th>판정</th></tr></thead><tbody id="pairTable"></tbody></table>
+    </div>
+
+    <h3>처방 기준</h3>
+    <p class="sub" style="margin-bottom:.6rem">병목 축으로 권장 과제·금지 과제·예산 구간을 표에서 먼저 확정합니다. 문장은 AI가 쓰지만 표는 바뀌지 않습니다.</p>
+    <div class="panel plain">
+      <table><thead><tr><th>병목 축</th><th>권장 (90일)</th><th>지금 하면 안 되는 것</th><th class="num">예산 구간</th></tr></thead><tbody id="rxTable"></tbody></table>
+      <p class="sub" style="margin:.6rem 0 0;font-size:.82rem">예산 구간에 다음 배수를 곱합니다 — 종합 40 미만 0.8배(기반 정비 구간), 40~59 1.0배(부분 착수 구간), 60 이상 1.2배(확장 구간). 100만 원 단위로 반올림합니다.</p>
+    </div>
+  </section>
+
+  <!-- ============ 02 응답 ============ -->
+  <section class="step" id="step2" role="tabpanel" aria-labelledby="t2">
+    <h2>응답 입력</h2>
+    <p class="sub">모르는 문항은 ‘모름’으로 두세요. 0점으로 만들지 않고 ‘미산출’로 처리합니다. 입력은 이 브라우저에 자동 저장되어 탭을 닫아도 이어집니다.</p>
+    <div class="bar">
+      <button class="btn ghost" id="presetBtn">회사 A 예시 불러오기</button>
+      <button class="btn ghost" id="resetBtn">응답 초기화</button>
+      <span class="sub" id="saveState">자동 저장됨</span>
+    </div>
+    <div class="panel plain" style="margin-bottom:1rem">
+      <div class="field"><label for="cName">회사명</label><input type="text" id="cName" value="A정밀"></div>
+      <div class="field"><label for="cInd">업종</label><input type="text" id="cInd" value="제조업 · 자동차 부품"></div>
+      <div class="field"><label for="cSize">규모</label><input type="text" id="cSize" value="38인 · 매출 120억"></div>
+      <div class="field"><label for="cWho">응답자</label>
+        <select id="cWho"><option>대표 본인</option><option selected>실무 담당 (대표 동석)</option><option>대행 (컨설턴트)</option></select></div>
+      <div class="field"><label for="cDate">응답일</label><input type="date" id="cDate" value="2026-11-28"></div>
+      <div class="field"><label for="cVer">문항 버전</label><input type="text" id="cVer" value="v2" readonly></div>
+    </div>
+    <div class="panel plain" id="qBox"></div>
+  </section>
+
+  <!-- ============ 03 평가표 ============ -->
+  <section class="step" id="step3" role="tabpanel" aria-labelledby="t3">
+    <h2>평가표</h2>
+    <p class="sub">축 점수는 문항 가중평균, 종합은 축 가중합입니다. 병목은 <strong>가중 여지</strong>(가중치 × (100 − 축 점수))가 가장 큰 축입니다 — 가중치가 큰 축이 기계적으로 이기지 않게 하려는 규칙입니다.</p>
+
+    <div class="gauge" aria-label="종합 점수 눈금">
+      <div class="gt">
+        <div class="gf"><div class="band b1"></div><div class="band b2"></div><div class="band b3"></div></div>
+        <div class="gv" id="gVal" style="left:0">—</div>
+        <div class="gmk" id="gMark" style="left:0"></div>
+      </div>
+      <div class="gs" id="gScale"></div>
+      <div class="legend"><span><b></b>이 회사 종합 점수</span><span>구간 경계 40 · 60은 제품 정책값이며 업종 분포에서 나온 값이 아닙니다</span></div>
+    </div>
+    <p class="sub" id="gNote" style="margin-top:.3rem"></p>
+
+    <div class="axes panel plain" style="margin-top:1rem">
+      <div class="axrow" style="border-bottom:1px solid var(--ink);padding-bottom:.35rem">
+        <div class="axn" style="font-size:.78rem;color:var(--muted);font-weight:600">축</div>
+        <div class="axb" style="background:transparent"></div>
+        <div class="axv" style="font-size:.72rem;color:var(--muted);font-weight:600">점수</div>
+      </div>
+      <div id="axisBars"></div>
+    </div>
+
+    <figure>
+      <div id="contribFig"></div>
+      <figcaption><b>그림 2.</b> 종합 점수 기여도 — 각 축이 몇 점을 보탰는지. 조각의 합이 종합 점수와 같습니다.</figcaption>
+    </figure>
+
+    <figure>
+      <div id="matrixFig"></div>
+      <figcaption><b>그림 3.</b> 우선순위 매트릭스 — 가로는 실행 여력(축 점수), 세로는 효과(가중 여지). 오른쪽 위부터 손대고, 왼쪽 위는 선행 조건을 먼저 풉니다.</figcaption>
+    </figure>
+
+    <h3>문항별 점수 분포</h3>
+    <figure style="margin-top:.4rem">
+      <div id="heatFig"></div>
+      <figcaption><b>그림 4.</b> 25문항 점수 분포 — 붉은 칸이 1점 이하(취약), 파란 칸이 진할수록 높은 점수입니다. 가로 5칸이 한 축이며, 빗금은 결측입니다.</figcaption>
+    </figure>
+
+    <h3>병목 근거 — 가중 여지</h3>
+    <div class="panel plain">
+      <table><thead><tr><th class="num">순위</th><th>축</th><th class="num">현재</th><th class="num">가중치</th><th class="num">남은 여지</th><th class="num">가중 여지</th></tr></thead><tbody id="gapTable"></tbody></table>
+      <p class="sub" style="margin:.6rem 0 0" id="gapNote"></p>
+    </div>
+
+    <div class="callout" id="bottleneck"></div>
+    <div id="flags"></div>
+
+    <h3>문항별 근거</h3>
+    <p class="sub" style="margin-bottom:.6rem">이 점수가 어느 답변에서 나왔는지 되짚는 표입니다. 결측은 0점이 아니라 평균에서 빠지고, 그 사실을 그대로 적습니다.</p>
+    <div class="panel plain"><table><thead><tr><th>문항</th><th class="num">답</th><th>채점 기준</th><th class="num">기여</th></tr></thead><tbody id="reasonTable"></tbody></table></div>
+
+    <h3>측정 이력</h3>
+    <div class="panel plain">
+      <div class="bar" style="margin-bottom:.4rem">
+        <button class="btn ghost" id="saveHistBtn">이 측정을 이력에 저장</button>
+        <button class="btn ghost" id="clearHistBtn">이력 지우기</button>
+        <span class="sub" id="histNote"></span>
+      </div>
+      <table><thead><tr><th>회사</th><th>응답일</th><th>버전</th><th class="num">종합</th><th>병목</th><th class="num">이전 대비</th></tr></thead><tbody id="histTable"></tbody></table>
+    </div>
+  </section>
+
+  <!-- ============ 04 결과보고서 ============ -->
+  <section class="step" id="step4" role="tabpanel" aria-labelledby="t4">
+    <h2>결과보고서</h2>
+    <p class="sub noprint">A4 한 장입니다. 인쇄하거나 PDF로 저장해 회의에 그대로 들고 갑니다.</p>
+    <div class="bar noprint"><button class="btn" id="printBtn">인쇄 · PDF 저장</button></div>
+    <div class="sheet" id="sheet"></div>
+  </section>
+  </div>
+</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var AXES=[
+ {id:'D',short:'데이터',name:'데이터 성숙도',w:0.25,look:'한 곳에서 조회되는가, 갱신이 정례화됐는가'},
+ {id:'P',short:'프로세스',name:'프로세스 표준화',w:0.25,look:'절차가 문서로 남고 최신으로 관리되는가'},
+ {id:'H',short:'인력',name:'인력·역량',w:0.20,look:'도구를 쓸 사람과 배울 시간이 있는가'},
+ {id:'G',short:'보안',name:'보안·거버넌스',w:0.15,look:'외부 AI 사용 규칙과 접근 통제가 있는가'},
+ {id:'M',short:'의지',name:'경영진 의지·현업 수용성',w:0.15,look:'목표와 예산, 현업 참여가 확정됐는가'}
+];
+
+var ITEMS=[
+ {id:'D1',ax:'D',q:'생산·영업 데이터를 한 곳에서 조회할 수 있다',a:['없음','부서별로 흩어져 있음','일부만 통합','조회는 되지만 수작업','대부분 한 곳에서 조회','단일 원천에서 실시간 조회']},
+ {id:'D2',ax:'D',q:'데이터 정제·갱신이 정기적으로 이뤄진다',a:['없음','필요할 때만','과거에 한 번','비정기적으로 반복','반기 1회 정례화','자동 파이프라인 + 담당자 지정']},
+ {id:'D3',ax:'D',q:'데이터를 근거로 의사결정한 사례가 있다',a:['없음','구두 사례만','1~2회','일부 회의에서','정기 회의 안건','지표 기반 정례로 운영']},
+ {id:'P1',ax:'P',q:'핵심 업무 절차가 문서화되어 있다',a:['없음','구두 전달','일부만 문서화','핵심 공정 문서화','전 공정 문서화','문서 + 시스템 워크플로']},
+ {id:'P2',ax:'P',q:'문서가 최신 상태로 관리된다',a:['없음','3년 이상 방치','개정 이력 없음','일부 개정','정기 개정 절차 있음','개정 책임자 + 주기 고정']},
+ {id:'P3',ax:'P',q:'신입이 문서만 보고 업무를 수행할 수 있다',a:['불가','대부분 구두','일부 가능','절반 가능','대부분 가능','문서만으로 가능']},
+ {id:'H1',ax:'H',q:'AI·데이터 도구를 써본 직원이 있다',a:['없음','1명이 개인적으로 실험','몇 명이 산발적','부서 단위 사용','다수 부서 상시 사용','전사 표준 도구']},
+ {id:'H2',ax:'H',q:'교육·학습 시간이 정기적으로 확보된다',a:['없음','연 1회 이하','비정기','연 1회','반기 1회','정기 + 개인별 계획']},
+ {id:'H3',ax:'H',q:'데이터를 다룰 수 있는 담당자가 지정되어 있다',a:['없음','전부 외주','겸직 1명','전담 겸 겸직','전담 1명','전담 팀']},
+ {id:'G1',ax:'G',q:'개인정보·기밀 데이터 보관 규칙이 있다',a:['없음','암묵적 관행','일부 문서','문서화됨','문서 + 교육','문서 + 점검 + 감사']},
+ {id:'G2',ax:'G',q:'외부 AI 도구 사용 규칙이 있다',a:['없음','구두로 금지','일부 부서 규칙','전사 규칙 문서','규칙 + 승인 절차','규칙 + 모니터링']},
+ {id:'G3',ax:'G',q:'접근 권한이 직무별로 나뉘어 있다',a:['없음','공용 계정','일부 폴더만','직무별 구분','정기 권한 점검','최소 권한 + 감사 로그']},
+ {id:'M1',ax:'M',q:'대표가 AI 도입의 목표를 말할 수 있다',a:['없음','막연함','방향만 있음','목표 1개 명시','목표 + KPI','목표 + KPI + 예산 배정']},
+ {id:'M2',ax:'M',q:'현업 부서가 도입에 참여하기로 했다',a:['없음','반발 기류','관망','1개 부서 참여','2개 이상 부서','전 부서 참여']},
+ {id:'M3',ax:'M',q:'실패해도 되는 파일럿 예산이 있다',a:['없음','계획만','소액 구두 약속','소액 확정','파일럿 예산 확정','예산 + 전담 인력']},
+ {id:'D4',ax:'D',q:'데이터 오류·중복을 점검하는 절차가 있다',a:['없음','문제 생기면 그때 확인','일부만 점검','연 1회 점검','반기 1회 점검','정기 점검 + 담당자 지정']},
+ {id:'D5',ax:'D',q:'직원이 필요한 데이터를 스스로 꺼내 볼 수 있다',a:['불가','요청해야 받음','일부 화면만','조회 화면 있음','대부분 조회 가능','셀프 조회 + 권한 관리']},
+ {id:'P4',ax:'P',q:'업무 절차가 시스템에 반영되어 있다',a:['없음','엑셀·수기','일부만 시스템','핵심 공정 반영','대부분 반영','전 공정 + 예외 처리']},
+ {id:'P5',ax:'P',q:'예외·긴급 상황 처리 방법이 문서에 있다',a:['없음','구두로만','일부만 있음','핵심 몇 개','대부분 정리됨','정리 + 모의 훈련']},
+ {id:'H4',ax:'H',q:'AI 도구를 실제 업무에 적용한 사례가 있다',a:['없음','개인 실험','1건 시범','부서 내 상시','여러 부서 상시','성과 측정까지']},
+ {id:'H5',ax:'H',q:'도구 사용법을 담은 사내 교육 자료가 있다',a:['없음','외부 자료만','일부 정리','기본 매뉴얼','매뉴얼 + 사례','정기 갱신 체계']},
+ {id:'G4',ax:'G',q:'외부 클라우드·SaaS 도입 시 보안 검토를 거친다',a:['없음','담당자 재량','구두 확인','체크리스트 있음','검토 절차 문서화','검토 + 사후 점검']},
+ {id:'G5',ax:'G',q:'보안 사고 대응 절차가 있다',a:['없음','구두로만','연락처만','대응 절차 문서','절차 + 역할 분담','절차 + 모의 훈련']},
+ {id:'M4',ax:'M',q:'AI 도입을 책임질 담당자(오너)가 지정되어 있다',a:['없음','겸임 구두','겸임 1명','전담 지정','전담 + 의사결정권','전담 + 전사 공표']},
+ {id:'M5',ax:'M',q:'도입 성과를 측정할 지표를 정해 두었다',a:['없음','막연한 기대','방향만','지표 1개','지표 + 측정 주기','지표 + 목표값']},
+];
+
+var PAIRS=[
+ {a:'D1',min:4,b:'D2',max:2,flag:'데이터 자기평가-관행 불일치',q:'데이터를 체계적으로 관리한다고 답했지만 정제는 과거 한 번입니다. 그 뒤 갱신 기록이 있나요?'},
+ {a:'P1',min:4,b:'P3',max:1,flag:'문서는 있으나 현장에서 쓰이지 않음',q:'문서는 갖춰졌는데 신입이 문서만으로 일을 못 합니다. 어느 업무에서 막히나요?'},
+ {a:'G1',min:4,b:'G2',max:1,flag:'내부 보안은 있으나 외부 AI 통제 없음',q:'외부 AI 사용 규칙이 없다면, 지금 직원이 사내 자료를 외부 AI에 올려도 막을 수 있나요?'},
+ {a:'M1',min:4,b:'M2',max:2,flag:'대표 의지와 현업 참여의 격차',q:'대표는 목표를 말할 수 있는데 참여할 현업 부서가 정해지지 않았습니다. 첫 참여자를 어디로 잡을까요?'},
+ {a:'M3',min:4,b:'P1',max:1,flag:'예산은 있으나 절차 기반 없음',q:'파일럿 예산은 있는데 표준 절차가 없습니다. 이 예산으로 무엇을 먼저 검증할 계획인가요?'},
+ {a:'H1',min:4,b:'H2',max:1,flag:'도구는 쓰지만 학습 체계 없음',q:'도구를 쓰는 직원은 있는데 학습 시간이 없습니다. 그 사람에게 업무가 몰리지 않나요?'}
+];
+
+var RX={
+ D:{road:[['1~30일','데이터 원천 목록화 — 어디에 무슨 데이터가 있는지 한 장으로','원천 목록 1장 완성'],['31~60일','갱신 주기와 담당자 고정, 월 1회 정제일 지정','월 1회 정제 실행 2회'],['61~90일','한 곳에서 조회되는 화면 1개','조회 화면 주간 사용 20회']],
+    forbid:['대시보드부터 구축 (갱신 체계가 없어 하루 만에 틀린 숫자)','전사 데이터 통합 프로젝트 (90일에 끝나지 않음)'],budget:[4000,6000]},
+ P:{road:[['1~30일','핵심 공정 5개 작업표준서 재작성 + 개정 책임자 지정','5개 개정 완료'],['31~60일','표준서를 사내 검색에 올려 현장에서 바로 조회','주간 조회 30회'],['61~90일','표준서 기반 신입 온보딩 1회 실시','온보딩 소요 2주 → 1주']],
+    forbid:['고객 문의 자동응답 챗봇 (부서별 기준이 아직 통일되지 않음)','문서관리 시스템 도입만 하고 내용은 그대로 두기'],budget:[3000,5000]},
+ H:{road:[['1~30일','도구 사용 가능 인력 1명을 사내 챔피언으로 지정','챔피언 지정 + 활용 사례 1건'],['31~60일','월 1회 2시간 학습 시간을 업무 시간으로 고정','2회 실시'],['61~90일','챔피언이 다른 부서 1곳에 전수','전수 1회 완료']],
+    forbid:['전사 교육 패키지 선구매','자격증 취득 중심 교육'],budget:[1000,2000]},
+ G:{road:[['1~30일','외부 AI 도구 사용 규칙 1장 작성 (넣어도 되는 것/안 되는 것)','규칙 배포 완료'],['31~60일','예외 승인 절차 1개 운영','승인 요청 처리 5건'],['61~90일','접근 권한 직무별 점검 1회','점검 결과 보고서 1장']],
+    forbid:['사내 데이터 전체를 외부 AI에 연동','보안 솔루션 도입만으로 끝내기'],budget:[1000,2500]},
+ M:{road:[['1~30일','대표가 KPI 1개를 선언하고 첫 90일 목표로 고정','KPI 1개 확정'],['31~60일','현업 1개 부서의 참여와 담당자를 문서로 확정','참여 확정서 1장'],['61~90일','첫 파일럿 결과를 경영회의에 1회 보고','보고 1회']],
+    forbid:['전 부서 동시 도입','외부 발표를 먼저 하는 것'],budget:[1000,2000]}
+};
+
+var PRESET={cName:'A정밀',cInd:'제조업 · 자동차 부품',cSize:'38인 · 매출 120억',cWho:'실무 담당 (대표 동석)',cDate:'2026-11-28',
+ ans:{D1:4,D2:2,D3:3,D4:2,D5:3,P1:2,P2:1,P3:1,P4:2,P5:1,H1:3,H2:1,H3:2,H4:2,H5:2,G1:3,G2:1,G3:2,G4:2,G5:1,M1:4,M2:2,M3:3,M4:3,M5:3}};
+
+var state={ans:{},hist:[],done:[false,false,false,false]};
+ITEMS.forEach(function(it){state.ans[it.id]=null;});
+
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+function load(k){try{var r=localStorage.getItem(k);return r?JSON.parse(r):null;}catch(e){return null;}}
+function axisOf(id){var a=null;AXES.forEach(function(x){if(x.id===id)a=x;});return a;}
+function itemsOf(ax){return ITEMS.filter(function(i){return i.ax===ax;});}
+
+function compute(){
+  var S=AXES.map(function(a){
+    var vals=[],miss=0;
+    itemsOf(a.id).forEach(function(i){var v=state.ans[i.id];
+      if(v===null||v===undefined){miss++;}else{vals.push(v);}});
+    var score=null,na=false;
+    if(miss>=2||vals.length===0){na=true;}else{
+      var sum=0;vals.forEach(function(v){sum+=v;});
+      score=Math.round(sum/vals.length*20);
+    }
+    return {id:a.id,short:a.short,name:a.name,w:a.w,score:score,miss:miss,na:na};
+  });
+  var avail=S.filter(function(s){return s.score!==null;});
+  var wsum=0;avail.forEach(function(s){wsum+=s.w;});
+  var total=null,part=false;
+  if(wsum>0){var t=0;avail.forEach(function(s){t+=s.score*s.w;});total=Math.round(t);part=avail.length<S.length;}
+
+  var gaps=avail.map(function(s){
+    var rest=100-s.score;
+    return {id:s.id,short:s.short,name:s.name,cur:s.score,w:s.w,rest:rest,gap:s.w*rest};
+  });
+  gaps.sort(function(x,y){
+    if(Math.abs(y.gap-x.gap)>0.005){return y.gap-x.gap;}
+    return x.cur-y.cur;
+  });
+  var flags=[];
+  PAIRS.forEach(function(p){
+    var va=state.ans[p.a],vb=state.ans[p.b];
+    if(va===null||vb===null||va===undefined||vb===undefined){return;}
+    if(va>=p.min&&vb<=p.max){flags.push(p);}
+  });
+  return {S:S,total:total,wsum:wsum,part:part,gaps:gaps,bn:gaps.length?gaps[0].id:null,flags:flags};
+}
+
+function wan(v){if(v>=10000){return (v/10000).toFixed(1)+'억';}return v.toLocaleString('ko-KR')+'만';}
+function fx(n,d){if(n===null||n===undefined||isNaN(n))return '—';return (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toFixed(d);}
+function stageOf(t){return t<40?'기반 정비 구간':(t<60?'부분 착수 구간':'확장 구간');}
+function multOf(t){return t<40?0.8:(t<60?1:1.2);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ================= 그림 ================= */
+
+function figFramework(){
+  var W=640,H=300;
+  var cx=W/2;
+  var o='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="진단 프레임워크 도식">';
+  o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fff"/>';
+  var bw=96,bh=46,y=22;
+  AXES.forEach(function(a,i){
+    var x=14+i*(bw+12);
+    o+='<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+bh+'" fill="#F2F6FA" stroke="#C9D6E2"/>';
+    o+='<text x="'+(x+bw/2)+'" y="'+(y+19)+'" text-anchor="middle" font-size="12.5" font-weight="600" fill="#10233A">'+a.short+'</text>';
+    o+='<text x="'+(x+bw/2)+'" y="'+(y+35)+'" text-anchor="middle" font-size="10.5" fill="#5A6B7B">가중치 '+Math.round(a.w*100)+'%</text>';
+    o+='<line x1="'+(x+bw/2)+'" y1="'+(y+bh)+'" x2="'+(cx)+'" y2="128" stroke="#C9D6E2"/>';
+  });
+  o+='<rect x="'+(cx-118)+'" y="128" width="236" height="44" fill="#1B3A5C"/>';
+  o+='<text x="'+cx+'" y="147" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">종합 점수 (0~100)</text>';
+  o+='<text x="'+cx+'" y="164" text-anchor="middle" font-size="10.5" fill="#CBD8E4">축 점수 × 가중치 합 · 가중치 합 100% 고정</text>';
+  o+='<line x1="'+cx+'" y1="172" x2="'+cx+'" y2="196" stroke="#C9D6E2"/>';
+  o+='<rect x="'+(cx-118)+'" y="196" width="236" height="40" fill="#F2F6FA" stroke="#C9D6E2"/>';
+  o+='<text x="'+cx+'" y="214" text-anchor="middle" font-size="12" font-weight="600" fill="#10233A">병목 판정</text>';
+  o+='<text x="'+cx+'" y="229" text-anchor="middle" font-size="10.5" fill="#5A6B7B">가중 여지 = 가중치 × (100 − 축 점수)</text>';
+  o+='<line x1="'+cx+'" y1="236" x2="'+cx+'" y2="258" stroke="#C9D6E2"/>';
+  o+='<text x="'+cx+'" y="274" text-anchor="middle" font-size="12" font-weight="600" fill="#1B3A5C">처방 · 90일 로드맵 · 예산 구간</text>';
+  o+='<text x="'+cx+'" y="290" text-anchor="middle" font-size="10.5" fill="#5A6B7B">병목 축으로 표에서 고정 — 문장만 AI가 씁니다</text>';
+  o+='</svg>';
+  return o;
+}
+
+function figContrib(res){
+  var W=660,H=120;
+  var total=res.total||0;
+  var o='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="축별 기여도 누적 막대">';
+  o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fff"/>';
+  var x=10,y=34,w=W-20;
+  var shades=['#1B3A5C','#2E547A','#4A729A','#6E93B4','#94B0C9'];
+  var cx=x;
+  res.S.forEach(function(s,i){
+    if(s.score===null)return;
+    var v=s.score*s.w;
+    var seg=w*(v/(total||1));
+    o+='<rect x="'+cx+'" y="'+y+'" width="'+seg+'" height="26" fill="'+shades[i%5]+'"/>';
+    if(seg>52){
+      o+='<text x="'+(cx+seg/2)+'" y="'+(y+18)+'" text-anchor="middle" font-size="11" fill="#fff" font-weight="600">'+s.short+' '+fx(v,0)+'</text>';
+    }
+    cx+=seg;
+  });
+  o+='<line x1="'+cx+'" y1="'+(y-6)+'" x2="'+cx+'" y2="'+(y+32)+'" stroke="#10233A"/>';
+  o+='<text x="'+cx+'" y="'+(y-12)+'" text-anchor="end" font-size="13" font-weight="700" fill="#10233A">종합 '+fx(total,0)+'</text>';
+  var lx=10;
+  res.S.forEach(function(s,i){
+    if(s.score===null)return;
+    var v=s.score*s.w;
+    o+='<rect x="'+lx+'" y="86" width="10" height="10" fill="'+shades[i%5]+'"/>';
+    o+='<text x="'+(lx+15)+'" y="95" font-size="11" fill="#5A6B7B">'+s.short+' '+fx(v,0)+'</text>';
+    lx+=104;
+  });
+  o+='</svg>';
+  return o;
+}
+
+function figMatrix(res){
+  var W=660,H=430,pad={l:60,r:24,t:26,b:52};
+  var o='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="우선순위 매트릭스">';
+  o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fff"/>';
+  var x0=pad.l,x1=W-pad.r,y0=pad.t,y1=H-pad.b;
+  var mx=15,my=1.15; // max gap for scale
+  var maxGap=0;res.gaps.forEach(function(g){if(g.gap>maxGap)maxGap=g.gap;});
+  my=maxGap*1.25||1;
+  o+='<rect x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" fill="#FBFCFD" stroke="#D9E1E8"/>';
+  var xm=(x0+x1)/2,ym=(y0+y1)/2;
+  o+='<line x1="'+xm+'" y1="'+y0+'" x2="'+xm+'" y2="'+y1+'" stroke="#D9E1E8" stroke-dasharray="4 4"/>';
+  o+='<line x1="'+x0+'" y1="'+ym+'" x2="'+x1+'" y2="'+ym+'" stroke="#D9E1E8" stroke-dasharray="4 4"/>';
+  o+='<text x="'+(x0+8)+'" y="'+(y0+16)+'" font-size="10.5" fill="#5A6B7B">선행 조건 먼저</text>';
+  o+='<text x="'+(x1-8)+'" y="'+(y0+16)+'" text-anchor="end" font-size="10.5" font-weight="600" fill="#1B3A5C">지금 실행</text>';
+  o+='<text x="'+(x0+8)+'" y="'+(y1-8)+'" font-size="10.5" fill="#5A6B7B">보류</text>';
+  o+='<text x="'+(x1-8)+'" y="'+(y1-8)+'" text-anchor="end" font-size="10.5" fill="#5A6B7B">부수 과제</text>';
+  o+='<text x="'+(xm)+'" y="'+(y1+26)+'" text-anchor="middle" font-size="11" fill="#5A6B7B">실행 여력 (축 점수) →</text>';
+  o+='<text x="20" y="'+ym+'" font-size="11" fill="#5A6B7B" transform="rotate(-90 20 '+ym+')" text-anchor="middle">효과 (가중 여지) →</text>';
+  var placed=[];
+  res.gaps.forEach(function(g,i){
+    var px=x0+(g.cur/100)*(x1-x0);
+    var py=y1-(g.gap/my)*(y1-y0);
+    // avoid overlap
+    placed.forEach(function(p){if(Math.abs(p[0]-px)<70&&Math.abs(p[1]-py)<22){py-=26;}});
+    placed.push([px,py]);
+    var bn=(res.bn===g.id);
+    o+='<circle cx="'+px+'" cy="'+py+'" r="'+(bn?7:5.5)+'" fill="'+(bn?'#1B3A5C':'#fff')+'" stroke="#1B3A5C" stroke-width="1.6"/>';
+    o+='<text x="'+(px+11)+'" y="'+(py+4)+'" font-size="11" font-weight="'+(bn?'700':'500')+'" fill="'+(bn?'#1B3A5C':'#5A6B7B')+'">'+g.short+' '+fx(g.gap,0)+'</text>';
+  });
+  o+='</svg>';
+  return o;
+}
+
+function figHeat(res){
+  var W=660,H=196;
+  var o='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="문항별 점수 분포">';
+  o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fff"/>';
+  var cw=104,ch=22,x=74;
+  function fill(v){
+    if(v===null||v===undefined)return null;
+    if(v<=1)return '#D9C0BA';
+    if(v===2)return '#DCE4EC';
+    if(v===3)return '#BFD0DF';
+    if(v===4)return '#93AEC4';
+    return '#5E83A3';
+  }
+  function ink(v){return (v>=4)?'#fff':'#10233A';}
+  // header
+  o+='<text x="8" y="16" font-size="10.5" fill="#5A6B7B">축 \\ 문항</text>';
+  for(var c=0;c<5;c++){o+='<text x="'+(x+c*cw)+'" y="16" font-size="10.5" fill="#5A6B7B">'+(c+1)+'</text>';}
+  o+='<text x="'+(x+5*cw+8)+'" y="16" font-size="10.5" fill="#5A6B7B">축 점수</text>';
+  AXES.forEach(function(a,ri){
+    var yy=26+ri*28;
+    o+='<text x="8" y="'+(yy+15)+'" font-size="11.5" font-weight="600" fill="#10233A">'+a.short+'</text>';
+    var its=itemsOf(a.id);
+    var s=null;res.S.forEach(function(q){if(q.id===a.id)s=q;});
+    its.forEach(function(it,ci){
+      var v=state.ans[it.id];
+      var xx=x+ci*cw;
+      if(v===null||v===undefined){
+        o+='<rect x="'+xx+'" y="'+yy+'" width="'+(cw-4)+'" height="'+ch+'" fill="url(#hatch)" stroke="#D9E1E8"/>';
+        o+='<text x="'+(xx+10)+'" y="'+(yy+15)+'" font-size="10.5" fill="#5A6B7B">미산출</text>';
+      }else{
+        o+='<rect x="'+xx+'" y="'+yy+'" width="'+(cw-4)+'" height="'+ch+'" fill="'+fill(v)+'"/>';
+        var lab=it.a[v];if(lab.length>7)lab=lab.slice(0,7)+'…';
+        o+='<text x="'+(xx+8)+'" y="'+(yy+15)+'" font-size="10" font-weight="600" fill="'+ink(v)+'">'+v+'점 · '+esc(lab)+'</text>';
+      }
+    });
+    o+='<text x="'+(x+5*cw+8)+'" y="'+(yy+15)+'" font-size="11" font-weight="600" fill="#1B3A5C">'+(s&&s.score!==null?fx(s.score,0):'미산출')+'</text>';
+  });
+  o+='<g transform="translate(0,'+(H-26)+')">';
+  o+='<text x="8" y="10" font-size="10" fill="#5A6B7B">범례</text>';
+  var lg=[[1,'#D9C0BA'],[2,'#DCE4EC'],[3,'#BFD0DF'],[4,'#93AEC4'],[5,'#5E83A3']];
+  lg.forEach(function(p,i){
+    var xx=46+i*54;
+    o+='<rect x="'+xx+'" y="1" width="14" height="12" fill="'+p[1]+'"/>';
+    o+='<text x="'+(xx+18)+'" y="11" font-size="10" fill="#5A6B7B">'+p[0]+'점</text>';
+  });
+  o+='<rect x="'+334+'" y="1" width="14" height="12" fill="url(#hatch)" stroke="#D9E1E8"/>';
+  o+='<text x="352" y="11" font-size="10" fill="#5A6B7B">미산출(결측)</text>';
+  o+='<text x="470" y="11" font-size="10" fill="#5A6B7B">붉은 칸 = 1점 이하(취약) · 파란 칸이 진할수록 높은 점수</text>';
+  o+='</g>';
+  o+='<defs><pattern id="hatch" width="8" height="8" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#F2F5F8"/><line x1="0" y1="0" x2="0" y2="8" stroke="#D9E1E8" stroke-width="2"/></pattern></defs>';
+  o+='</svg>';
+  return o;
+}
+
+function figMilestones(res){
+  var rx=RX[res.bn];
+  if(!rx)return '';
+  var names=['착수','1단계','2단계','3단계'];
+  var days=['0일','30일','60일','90일'];
+  var html='<div class="ms" id="msRoad">';
+  for(var i=0;i<4;i++){
+    var label=(i===0)?'진단 확정 · 착수':'';
+    var task=(i===0)?'확정 리포트와 90일 계획 합의':rx.road[i-1][1];
+    var done=state.done[i]?' done':'';
+    html+='<button type="button" class="msi'+done+'" data-ms="'+i+'" aria-pressed="'+(state.done[i]?'true':'false')+'" aria-label="'+days[i]+' '+esc(task)+'">'+
+      '<span class="dot"></span><span class="mt">'+days[i]+'</span><span class="ml">'+esc(task)+'</span></button>';
+  }
+  html+='</div>';
+  return html;
+}
+
+function figGantt(res){
+  var W=660,H=148;
+  var o='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="90일 로드맵 간트">';
+  o+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fff"/>';
+  var rx=RX[res.bn];
+  if(!rx)return o+'</svg>';
+  var x=120,w=W-140;
+  ['0','30','60','90'].forEach(function(t,i){
+    var xx=x+w*(i/3);
+    o+='<line x1="'+xx+'" y1="18" x2="'+xx+'" y2="'+H-26+'" stroke="#E6ECF1"/>';
+    o+='<text x="'+xx+'" y="'+(H-12)+'" text-anchor="middle" font-size="10" fill="#5A6B7B">'+t+'일</text>';
+  });
+  rx.road.forEach(function(r,i){
+    var yy=24+i*38;
+    var xs=x+w*(i/3), xe=x+w*((i+1)/3)-6;
+    o+='<text x="8" y="'+(yy+16)+'" font-size="11" fill="#10233A">'+r[0]+'</text>';
+    o+='<rect x="'+xs+'" y="'+yy+'" width="'+(xe-xs)+'" height="22" rx="1" fill="'+(['#1B3A5C','#2E547A','#4A729A'][i])+'"/>';
+    var lab=r[1];if(lab.length>16)lab=lab.slice(0,16)+'…';
+    o+='<text x="'+(xs+8)+'" y="'+(yy+15)+'" font-size="9.5" fill="#fff">'+esc(lab)+'</text>';
+  });
+  o+='</svg>';
+  return o;
+}
+
+/* ================= 렌더 ================= */
+function renderStatic(){
+  document.getElementById('frameFig').innerHTML=figFramework();
+  document.getElementById('axisTable').innerHTML=AXES.map(function(a){
+    return '<tr><td>'+a.name+'</td><td class="num">'+itemsOf(a.id).length+'</td><td class="num">'+Math.round(a.w*100)+'%</td><td class="lvl">'+a.look+'</td></tr>';
+  }).join('')+'<tr><td style="font-weight:700">합계</td><td class="num">25</td><td class="num" style="font-weight:700">100%</td><td></td></tr>';
+
+  document.getElementById('rubricBox').innerHTML=AXES.map(function(a){
+    var qs=itemsOf(a.id).map(function(i){
+      return '<tr class="rub"><td style="width:34%">'+i.q+'</td><td class="lvl">'+i.a.map(function(t,k){return '<b>'+k+'</b> '+t;}).join(' · ')+'</td></tr>';
+    }).join('');
+    return '<details><summary>'+a.name+' <span class="tag">'+Math.round(a.w*100)+'%</span></summary><table>'+qs+'</table></details>';
+  }).join('');
+
+  document.getElementById('pairTable').innerHTML=PAIRS.map(function(p){
+    var A=ITEMS.filter(function(i){return i.id===p.a;})[0],B=ITEMS.filter(function(i){return i.id===p.b;})[0];
+    return '<tr><td>'+A.q+' <span class="tag">≥'+p.min+'</span></td><td>'+B.q+' <span class="tag">≤'+p.max+'</span></td><td>'+p.flag+'</td></tr>';
+  }).join('');
+
+  document.getElementById('rxTable').innerHTML=AXES.map(function(a){
+    var r=RX[a.id];
+    return '<tr><td>'+a.name+'</td><td class="lvl">'+r.road.map(function(s){return s[1];}).join(' → ')+'</td><td class="lvl">'+r.forbid[0]+'</td><td class="num">'+wan(r.budget[0])+'~'+wan(r.budget[1])+'</td></tr>';
+  }).join('');
+}
+
+function renderQuestions(){
+  var qb=document.getElementById('qBox');
+  qb.innerHTML=ITEMS.map(function(i){
+    var btns='';
+    for(var k=0;k<=5;k++){
+      btns+='<button type="button" data-item="'+i.id+'" data-val="'+k+'" aria-pressed="false" aria-label="'+i.q+' '+k+'점">'+k+'</button>';
+    }
+    btns+='<button type="button" class="unk" data-item="'+i.id+'" data-val="x" aria-pressed="false">모름</button>';
+    return '<div class="q"><div class="qt"><p>'+i.q+'</p><span class="tag">'+i.ax+'</span></div>'+
+      '<div class="scale" role="group" aria-label="'+i.q+'">'+btns+'</div>'+
+      '<div class="anchor">'+i.a.map(function(t,k){return k+' '+t;}).join(' · ')+'</div></div>';
+  }).join('');
+  qb.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-item]');
+    if(!b)return;
+    var id=b.getAttribute('data-item'),v=b.getAttribute('data-val');
+    state.ans[id]=(v==='x')?null:parseInt(v,10);
+    paintButtons(id);saveDraft();renderAll();
+  });
+}
+function paintButtons(id){
+  var v=state.ans[id];
+  document.querySelectorAll('button[data-item="'+id+'"]').forEach(function(b){
+    var isNull=(v===null||v===undefined);
+    var bv=b.getAttribute('data-val');
+    b.setAttribute('aria-pressed',(isNull?(bv==='x'):(bv===(v+'')))?'true':'false');
+  });
+}
+
+function renderGauge(res){
+  var gv=document.getElementById('gVal'),gm=document.getElementById('gMark'),note=document.getElementById('gNote');
+  if(res.total===null){gv.textContent='—';gv.style.left='0';gm.style.left='0';note.textContent='응답이 부족해 종합 점수를 계산할 수 없습니다.';return;}
+  gv.textContent=fx(res.total,0);gv.style.left=res.total+'%';gm.style.left=res.total+'%';
+  note.innerHTML=stageOf(res.total)+(res.part?' · <span class="tag warn">일부 축 미산출 — 잠정치</span>':'');
+}
+function renderBars(res){
+  document.getElementById('axisBars').innerHTML=res.S.map(function(s){
+    if(s.score===null){
+      return '<div class="axrow"><div class="axn">'+s.name+'</div><div class="axb"><div class="axf na"></div></div><div class="axv">미산출<small>결측 '+s.miss+'</small></div></div>';
+    }
+    var badge=(res.bn===s.id)?' <span class="bz">병목</span>':'';
+    var sub=(s.miss===1)?('결측 1 · 나머지 '+(itemsOf(s.id).length-1)+'문항 평균'):('가중 '+Math.round(s.w*100)+'%');
+    return '<div class="axrow"><div class="axn">'+s.name+badge+'</div>'+
+      '<div class="axb"><div class="axf'+((res.bn===s.id)?' bn':'')+'" style="width:'+s.score+'%"></div></div>'+
+      '<div class="axv">'+fx(s.score,0)+'<small>'+sub+'</small></div></div>';
+  }).join('');
+}
+function renderFigs(res){
+  document.getElementById('contribFig').innerHTML=(res.total===null)?'<p class="sub" style="margin:0">응답을 입력하면 그려집니다.</p>':figContrib(res);
+  document.getElementById('matrixFig').innerHTML=(res.total===null)?'<p class="sub" style="margin:0">응답을 입력하면 그려집니다.</p>':
+    figMatrix(res)+'<div class="figlegend"><span><i class="solid"></i>병목(진한 원)</span><span><i></i>그 외 축 · 숫자는 가중 여지(점)</span><span>오른쪽·위쪽에 가까울수록 먼저 손댈 축</span></div>';
+  document.getElementById('heatFig').innerHTML=figHeat(res);
+}
+function renderGap(res){
+  document.getElementById('gapTable').innerHTML=res.gaps.map(function(g,i){
+    return '<tr><td class="num">'+(i+1)+'</td><td>'+g.name+'</td><td class="num">'+fx(g.cur,0)+'</td><td class="num">'+Math.round(g.w*100)+'%'+'</td><td class="num">'+fx(g.rest,0)+'</td><td class="num" style="font-weight:600">'+fx(g.gap,0)+'</td></tr>';
+  }).join('');
+  var tie=false;
+  if(res.gaps.length>1&&Math.abs(res.gaps[0].gap-res.gaps[1].gap)<=0.005)tie=true;
+  document.getElementById('gapNote').innerHTML='가중 여지 = (축 가중치 ÷ 가용 가중치 합) × (100 − 축 점수). 동점이면 현재 점수가 낮은 축을 택합니다(규칙 고정).'+(tie?' 이번 응답은 실제로 동점이 나서 그 규칙이 적용됐습니다.':'');
+}
+function renderBottleneck(res){
+  var el=document.getElementById('bottleneck');
+  if(!res.bn){el.innerHTML='<p>병목을 판정할 수 없습니다.</p>';return;}
+  var g=res.gaps[0];
+  el.innerHTML='<p style="font-weight:700">병목 · '+g.name+'</p>'+
+    '<p>남은 여지 '+fx(g.rest,0)+'점에 가중치 '+Math.round(g.w*100)+'%를 곱해 <strong>'+fx(g.gap,0)+'점</strong>으로 가장 큽니다. '+
+    (res.gaps.length>1?('다음 후보는 '+res.gaps[1].name+' '+fx(res.gaps[1].gap,0)+'점입니다.'):'')+'</p>'+
+    '<p style="color:var(--muted);font-size:.85rem">현재 '+fx(g.cur,0)+'점 / 100. 처방과 예산 구간은 이 축으로 고정됩니다.</p>';
+}
+function renderFlags(res){
+  var box=document.getElementById('flags');
+  if(!res.flags.length){box.innerHTML='';return;}
+  box.innerHTML='<h3>확인 필요 — 컨설턴트 질문 리스트</h3>'+res.flags.map(function(f,i){
+    return '<div class="flagbox"><p style="font-weight:600">Q'+(i+1)+'. '+f.flag+'</p><p>'+f.q+'</p></div>';
+  }).join('');
+}
+function renderReason(res){
+  document.getElementById('reasonTable').innerHTML=ITEMS.map(function(i){
+    var v=state.ans[i.id];
+    var a=axisOf(i.ax);
+    if(v===null||v===undefined){
+      return '<tr><td>'+i.q+'</td><td class="num">미산출</td><td class="lvl">결측 — 축 평균에서 제외</td><td class="num">—</td></tr>';
+    }
+    var contrib=(v*20/itemsOf(i.ax).length)*a.w;
+    return '<tr><td>'+i.q+'</td><td class="num">'+v+'</td><td class="lvl">'+i.a[v]+'</td><td class="num">+'+fx(contrib,0)+'</td></tr>';
+  }).join('');
+}
+function renderHistory(){
+  var tb=document.getElementById('histTable');
+  var list=state.hist.slice().sort(function(a,b){return (a.company+a.date)>(b.company+b.date)?1:-1;});
+  if(!list.length){
+    tb.innerHTML='<tr><td colspan="6" class="sub" style="margin:0">저장된 이력이 없습니다. 측정을 저장하면 90일 뒤 재진단과 비교됩니다.</td></tr>';
+    return;
+  }
+  tb.innerHTML=list.map(function(h,idx){
+    var prev=null;
+    for(var k=idx-1;k>=0;k--){if(list[k].company===h.company&&list[k].ver===h.ver){prev=list[k];break;}}
+    var d=(prev&&prev.total!==null&&h.total!==null)?('+'+(h.total-prev.total).toFixed(0)):'—';
+    return '<tr><td>'+h.company+'</td><td>'+h.date+'</td><td>'+h.ver+'</td><td class="num">'+fx(h.total,0)+'</td><td>'+(axisOf(h.bn)?axisOf(h.bn).name:'—')+'</td><td class="num">'+d+'</td></tr>';
+  }).join('');
+}
+function company(){
+  return {company:document.getElementById('cName').value||'',ind:document.getElementById('cInd').value||'',
+    size:document.getElementById('cSize').value||'',who:document.getElementById('cWho').value||'',
+    date:document.getElementById('cDate').value||'',ver:document.getElementById('cVer').value||'v2'};
+}
+function prevSame(c){
+  var l=state.hist.filter(function(h){return h.company===c.company&&h.date!==c.date&&h.ver===c.ver;});
+  l.sort(function(a,b){return a.date>b.date?-1:1;});
+  return l.length?l[0]:null;
+}
+
+function renderSheet(res){
+  var sh=document.getElementById('sheet');
+  if(res.total===null){sh.innerHTML='<p>응답을 입력하면 결과보고서가 생성됩니다.</p>';return;}
+  var c=company();
+  var g=res.gaps[0],bxAxis=axisOf(res.bn),rx=RX[res.bn];
+  var tier=stageOf(res.total),mult=multOf(res.total);
+  var lo=Math.round(rx.budget[0]*mult/100)*100,hi=Math.round(rx.budget[1]*mult/100)*100;
+  var pv=prevSame(c);
+  var delta=(pv&&pv.total!==null)?(res.total-pv.total):null;
+  var axisLine=res.S.map(function(s){return s.score===null?(s.name+' 미산출'):(s.name+' '+fx(s.score,0));}).join(' · ');
+
+  sh.innerHTML=
+  '<h4>AI 도입 준비도 진단 결과</h4>'+
+  '<div class="meta">'+c.company+' · '+c.ind+' · '+c.size+' · 응답자 '+c.who+' · '+c.date+' · 문항 '+c.ver+' · 도구 v1.7</div>'+
+
+  '<div class="blk"><h5>종합</h5>'+
+  '<div class="big">'+fx(res.total,0)+' / 100'+(res.part?' <span class="warn" style="font-size:.78rem;font-weight:600">잠정</span>':'')+
+  ' · <span style="font-weight:400;color:var(--muted)">'+tier+'</span></div>'+
+  (delta!==null?'<p style="font-size:.8rem;margin:.3rem 0 0">직전 측정('+pv.date+') 대비 '+(delta>=0?'+':'')+fx(delta,0)+'점.</p>':'')+
+  '</div>'+
+
+  '<div style="font-size:.8rem;color:var(--muted);margin-top:.2rem">축 점수 — '+axisLine+'</div>'+
+
+  '<div class="blk">'+figContrib(res)+'</div>'+
+
+  '<div class="blk"><h5>병목</h5>'+
+  '<div style="font-size:1rem;font-weight:600">'+bxAxis.name+' — '+fx(bxAxis.score,0)+'점</div>'+
+  '<p style="margin:.3rem 0 0;font-size:.86rem">남은 여지 '+fx(g.rest,0)+'점 × 가중치 '+Math.round(g.w*100)+'% = 가중 여지 '+fx(g.gap,0)+'점으로 가장 큽니다.</p>'+
+  '<p style="margin:.45rem 0 0;font-weight:700">다음 행동 — '+rx.road[0][1]+' ('+rx.road[0][0]+')</p></div>'+
+
+  '<div class="blk"><h5>90일 로드맵</h5>'+figMilestones(res)+
+  '<div class="mslegend"><span><i></i>계획</span><span><i class="f"></i>완료</span></div></div>'+
+
+  '<div class="blk"><h5>지금 하면 안 되는 것</h5><ul>'+
+  rx.forbid.map(function(f){return '<li>'+f+'</li>';}).join('')+'</ul></div>'+
+
+  '<div class="blk"><h5>예상 예산 구간</h5><div style="font-size:1.05rem;font-weight:600">'+wan(lo)+' ~ '+wan(hi)+' 원</div>'+
+  '<p style="font-size:.78rem;color:var(--muted);margin:.2rem 0 0">'+tier+' 기준(배수 '+mult+') · 1~2단계 범위 · 3단계 예산은 60일 후 재산정</p></div>'+
+
+  (res.flags.length?'<div class="blk"><h5>확인 필요</h5><ul>'+res.flags.map(function(f){return '<li>'+f.flag+' — '+f.q+'</li>';}).join('')+'</ul></div>':'')+
+
+  '<div class="blk"><h5>이 보고서 읽는 법</h5>'+
+  '<ul style="font-size:.74rem;columns:2;column-gap:1.4rem;margin-top:.1rem">'+
+  '<li>가중치 %는 그 축이 종합에서 차지하는 비중입니다.</li>'+
+  '<li>문항 0~5·축·종합은 모두 정수입니다.</li>'+
+  '<li>미산출은 0점이 아니라 평균에서 빠집니다.</li>'+
+  '<li>병목 = 가중 여지 최대 축. 구간 40·60은 정책값.</li>'+
+  '<li>로드맵 흰 원 = 계획, 회색 채움 = 완료.</li>'+
+  '</ul></div>'+
+
+  '<div class="foot">'+
+  '업종 백분위는 제공하지 않습니다 — 업종 분포 데이터를 아직 보유하지 않았습니다(v1.0). 구간 경계 40 · 60은 제품 정책값입니다.<br>'+
+  '점수 산식: 축 점수 = (문항 점수 합 ÷ 문항 수) × 20, 종합 = 축 점수 × 축 가중치의 합(가중치 합 100% 고정), 병목 = 가중 여지 최대(동점 시 현재 점수 최저)<br>'+
+  '미산출 축은 종합에서 0으로 계산됩니다 — 답을 비워 점수를 올릴 수 없습니다. 축 점수·종합은 모두 정수로 확정합니다.<br>'+
+  '<span class="warn">본 결과는 진단 소견이며 감사·인증 결과가 아닙니다.</span><br>'+
+  '문항 버전 '+c.ver+' = 25문항(5축×5). v1(15문항) 기록과는 비교하지 않습니다.</div>';
+}
+
+function renderAll(){
+  var res=compute();
+  renderGauge(res);renderBars(res);renderFigs(res);renderGap(res);renderBottleneck(res);renderFlags(res);renderReason(res);renderHistory();renderSheet(res);
+  return res;
+}
+
+function saveDraft(){
+  store('rs_draft_v1',{c:company(),ans:state.ans});
+  var s=document.getElementById('saveState');
+  if(s)s.textContent='자동 저장됨';
+}
+function saveHistory(){
+  var res=compute();
+  if(res.total===null){document.getElementById('histNote').textContent='점수가 계산되기 전에는 저장할 수 없습니다.';return;}
+  var c=company();
+  var rec={company:c.company,date:c.date,ver:c.ver,total:res.total,bn:res.bn,part:res.part,
+    axes:res.S.map(function(s){return {id:s.id,score:s.score};})};
+  state.hist=state.hist.filter(function(h){return !(h.company===rec.company&&h.date===rec.date);});
+  state.hist.push(rec);
+  store('rs_hist_v1',state.hist);
+  document.getElementById('histNote').textContent='저장했습니다 — '+c.company+' '+c.date+' · '+fx(res.total,0);
+  renderAll();
+}
+function initStore(){
+  var d=load('rs_draft_v1');
+  if(d&&d.ans){
+    state.ans=d.ans;
+    if(d.c){['cName','cInd','cSize','cWho','cDate','cVer'].forEach(function(k){
+      var el=document.getElementById(k);if(el&&d.c[k]!==undefined)el.value=d.c[k];});}
+  }else{
+    state.ans=JSON.parse(JSON.stringify(PRESET.ans));
+  }
+  var h=load('rs_hist_v1');
+  if(h&&h.length)state.hist=h;
+  var dn=load('rs_done_v1');
+  if(dn&&dn.length===4)state.done=dn;
+}
+
+document.getElementById('presetBtn').addEventListener('click',function(){
+  state.ans=JSON.parse(JSON.stringify(PRESET.ans));
+  ['cName','cInd','cSize','cWho','cDate'].forEach(function(k){document.getElementById(k).value=PRESET[k];});
+  ITEMS.forEach(function(i){paintButtons(i.id);});
+  saveDraft();renderAll();
+});
+document.getElementById('resetBtn').addEventListener('click',function(){
+  ITEMS.forEach(function(i){state.ans[i.id]=null;paintButtons(i.id);});
+  saveDraft();renderAll();
+});
+['cName','cInd','cSize','cWho','cDate'].forEach(function(id){
+  document.getElementById(id).addEventListener('input',function(){saveDraft();renderAll();});
+  document.getElementById(id).addEventListener('change',function(){saveDraft();renderAll();});
+});
+document.getElementById('printBtn').addEventListener('click',function(){window.print();});
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button[data-ms]'):null;
+  if(!b)return;
+  var i=parseInt(b.getAttribute('data-ms'),10);
+  state.done[i]=!state.done[i];
+  store('rs_done_v1',state.done);
+  renderAll();
+});
+document.getElementById('saveHistBtn').addEventListener('click',saveHistory);
+document.getElementById('clearHistBtn').addEventListener('click',function(){
+  state.hist=[];store('rs_hist_v1',[]);
+  document.getElementById('histNote').textContent='이력을 지웠습니다.';
+  renderAll();
+});
+
+var tabs=[['t1','step1'],['t2','step2'],['t3','step3'],['t4','step4']];
+tabs.forEach(function(p){
+  document.getElementById(p[0]).addEventListener('click',function(){
+    tabs.forEach(function(q){
+      document.getElementById(q[0]).setAttribute('aria-selected',q[0]===p[0]?'true':'false');
+      document.getElementById(q[1]).classList.toggle('on',q[1]===p[1]);
+    });
+    if(p[1]==='step3'||p[1]==='step4'){renderAll();}
+  });
+});
+
+(function(){
+  var h='';
+  for(var i=0;i<=100;i+=10){h+='<span style="left:'+i+'%">'+i+'</span>';}
+  document.getElementById('gScale').innerHTML=h;
+})();
+
+renderStatic();
+renderQuestions();
+initStore();
+ITEMS.forEach(function(i){paintButtons(i.id);});
+renderAll();
+})();
+</script>
+</body>
+</html>
